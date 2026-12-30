@@ -1,0 +1,5 @@
+# API (serving, CPU only) - this is all the Docker image installs
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+onnxruntime==1.23.2
+numpy==2.2.6

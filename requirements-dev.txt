@@ -1,0 +1,13 @@
+# Training, registry and tests (local and CI).
+# PyTorch is installed separately so each machine picks its build:
+#   GPU (RTX 50xx): pip install torch --index-url https://download.pytorch.org/whl/cu128
+#   CPU (CI):       pip install torch --index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+mlflow==3.18.2
+scikit-learn==1.7.2
+matplotlib==3.10.9
+onnx==1.23.2
+onnxscript==0.7.2
+requests==2.34.2
+pytest==9.2.0
+httpx==0.29.0
