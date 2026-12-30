@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick, Draw! — guess my drawing</title>
+<style>
+  :root { --ink: #1d1d1f; --muted: #6e6e73; --accent: #ffcc00; --bg: #fafaf7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--ink); display: flex; justify-content: center; }
+  main { max-width: 760px; width: 100%; padding: 32px 20px; }
+  h1 { margin: 0 0 4px; font-size: 2rem; }
+  h1 span { background: var(--accent); padding: 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .layout { display: flex; gap: 24px; flex-wrap: wrap; }
+  #pad { width: 360px; height: 360px; max-width: 100%; background: #fff; border: 2px solid var(--ink);
+         border-radius: 12px; touch-action: none; cursor: crosshair; }
+  .side { flex: 1; min-width: 240px; }
+  #guess { font-size: 1.4rem; font-weight: 600; min-height: 2em; margin: 0 0 12px; }
+  .bar { margin: 8px 0; }
+  .bar .row { display: flex; justify-content: space-between; font-size: .95rem; }
+  .bar .track { height: 10px; background: #e8e8e3; border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--ink); transition: width .2s; }
+  .bar:first-child .fill { background: #e0a800; }
+  button { margin-top: 12px; padding: 10px 18px; font: inherit; border: 2px solid var(--ink);
+           background: #fff; border-radius: 8px; cursor: pointer; }
+  button:hover, button:focus-visible { background: var(--accent); }
+  .seen { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: var(--muted);
+          font-size: .85rem; }
+  #seen { width: 56px; height: 56px; image-rendering: pixelated; border: 1px solid #ccc; }
+  .classes { margin-top: 20px; color: var(--muted); font-size: .9rem; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quick, <span>Draw!</span></h1>
+  <p class="sub">Draw something — the model guesses as you go.</p>
+  <div class="layout">
+    <canvas id="pad" width="360" height="360" aria-label="Drawing area"></canvas>
+    <div class="side">
+      <p id="guess" aria-live="polite">Start drawing…</p>
+      <div id="bars"></div>
+      <button id="clear" type="button">Clear</button>
+      <div class="seen"><canvas id="seen" width="28" height="28"></canvas>
+        <span>What the model sees (28×28)</span></div>
+    </div>
+  </div>
+  <p class="classes" id="classes"></p>
+</main>
+<script>
+const pad = document.getElementById("pad"), ctx = pad.getContext("2d");
+const guessEl = document.getElementById("guess"), barsEl = document.getElementById("bars");
+const seen = document.getElementById("seen").getContext("2d");
+let strokes = [], current = null, pending = false, dirty = false;
+
+fetch("health").then(r => r.json()).then(h => {
+  document.getElementById("classes").textContent = "I know: " + h.classes.join(", ");
+});
+
+function pos(e) {
+  const r = pad.getBoundingClientRect();
+  return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height];
+}
+function redraw() {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, pad.width, pad.height);
+  ctx.strokeStyle = "#1d1d1f"; ctx.lineWidth = 6; ctx.lineCap = ctx.lineJoin = "round";
+  for (const s of strokes) {
+    ctx.beginPath(); s.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
+    ctx.stroke();
+  }
+}
+pad.addEventListener("pointerdown", e => {
+  pad.setPointerCapture(e.pointerId); current = [pos(e)]; strokes.push(current); redraw();
+});
+pad.addEventListener("pointermove", e => {
+  if (!current) return; current.push(pos(e)); redraw(); schedule();
+});
+["pointerup", "pointercancel"].forEach(t => pad.addEventListener(t, () => {
+  if (current) { current = null; schedule(); }
+}));
+document.getElementById("clear").addEventListener("click", () => {
+  strokes = []; redraw(); seen.clearRect(0, 0, 28, 28);
+  guessEl.textContent = "Start drawing…"; barsEl.innerHTML = "";
+});
+
+// Match the training data: strokes cropped to their bounding box, longest side
+// scaled to ~24px, centered in 28x28, ~2px lines, white ink on black.
+function toPixels() {
+  const pts = strokes.flat(), S = 10, N = 28;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const w = Math.max(...xs) - minX, h = Math.max(...ys) - minY;
+  const scale = (24 * S) / Math.max(w, h, 1);
+  const offX = (N * S - w * scale) / 2, offY = (N * S - h * scale) / 2;
+  const big = document.createElement("canvas"); big.width = big.height = N * S;
+  const b = big.getContext("2d");
+  b.fillStyle = "#000"; b.fillRect(0, 0, N * S, N * S);
+  b.strokeStyle = "#fff"; b.lineWidth = 2 * S; b.lineCap = b.lineJoin = "round";
+  for (const s of strokes) {
+    b.beginPath();
+    s.forEach(([x, y], i) => {
+      const X = (x - minX) * scale + offX, Y = (y - minY) * scale + offY;
+      i ? b.lineTo(X, Y) : b.moveTo(X, Y);
+    });
+    if (s.length === 1) b.lineTo((s[0][0] - minX) * scale + offX + 0.1, (s[0][1] - minY) * scale + offY);
+    b.stroke();
+  }
+  const data = b.getImageData(0, 0, N * S, N * S).data, pixels = new Array(N * N).fill(0);
+  for (let y = 0; y < N * S; y++) for (let x = 0; x < N * S; x++)
+    pixels[Math.floor(y / S) * N + Math.floor(x / S)] += data[(y * N * S + x) * 4] / 255 / (S * S);
+  const img = seen.createImageData(N, N);
+  pixels.forEach((v, i) => { img.data.set([v * 255, v * 255, v * 255, 255], i * 4); });
+  seen.putImageData(img, 0, 0);
+  return pixels.map(v => Math.min(1, v));
+}
+
+function schedule() { dirty = true; if (!pending) send(); }
+async function send() {
+  if (!strokes.length) return;
+  pending = true; dirty = false;
+  try {
+    const r = await fetch("predict", { method: "POST", headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify({ pixels: toPixels() }) });
+    if (!r.ok) throw new Error(`API error ${r.status}`);
+    show((await r.json()).predictions);
+  } catch (err) {
+    guessEl.innerHTML = `<span class="error">${err.message}</span>`;
+  }
+  pending = false;
+  if (dirty) send();
+}
+function show(preds) {
+  const [top] = preds, what = (/^[aeiou]/.test(top.label) ? "an " : "a ") + top.label;
+  guessEl.textContent = top.probability > 0.6 ? `Oh, I know! It's ${what}!`
+                       : `I think it might be ${what}…`;
+  barsEl.innerHTML = preds.map(p => `<div class="bar"><div class="row"><span>${p.label}</span>
+    <span>${(p.probability * 100).toFixed(1)}%</span></div>
+    <div class="track"><div class="fill" style="width:${p.probability * 100}%"></div></div></div>`).join("");
+}
+redraw();
+</script>
+</body>
+</html>
