@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# MLflow local store (runs and registry live on the tracking server, not in Git)
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Dataset: regenerate with `python data/download_data.py`
+data/*.npz
+
+# Secrets
+.env
+*.pem
+*token*
+
+# Course material
+Project_Specification_MLOps.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
