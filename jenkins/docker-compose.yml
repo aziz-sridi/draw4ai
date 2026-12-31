@@ -1,0 +1,19 @@
+# Local Jenkins for the Jenkinsfile:
+#   docker compose -f jenkins/docker-compose.yml up -d --build
+#   http://localhost:8080  (first admin password:
+#   docker compose -f jenkins/docker-compose.yml exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword)
+services:
+  jenkins:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      # Builds images with the host's Docker. Access to this socket is root on
+      # the host: only for a local / course setup.
+      - /var/run/docker.sock:/var/run/docker.sock
+    user: root
+    restart: unless-stopped
+
+volumes:
+  jenkins-home:
