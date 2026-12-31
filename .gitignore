@@ -10,8 +10,15 @@ mlruns/
 mlartifacts/
 mlflow.db
 
-# Dataset: regenerate with `python data/download_data.py`
+# Dataset: regenerate with `python data/download_data.py` (tests/samples/ is kept)
 data/*.npz
+data/quickdraw/
+data/quickdraw_ci/
+
+# CI training outputs (ci/entrainer_ci.py)
+ci/model/
+ci/mlflow-ci.db
+ci/.download/
 
 # Secrets
 .env
