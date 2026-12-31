@@ -1,0 +1,33 @@
+# API + MLflow tracking server, one command from the repository root:
+#   docker compose -f docker/docker-compose.yml up -d --build
+# API:    http://localhost:8000      MLflow: http://localhost:5000
+# To log training runs to this server:
+#   MLFLOW_TRACKING_URI=http://localhost:5000 python training/train_mlflow.py
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.2
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ghcr.io/aziz-sridi/draw4ai:latest
+    ports:
+      - "8000:8000"
+    environment:
+      WEB_CONCURRENCY: "2"
+    depends_on:
+      - mlflow
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:

@@ -1,0 +1,21 @@
+# Only requirements.txt and api/ are copied; keep the build context small.
+.git/
+.github/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+tests/
+training/
+registry/
+ci/
+k8s/
+jenkins/
+docs/
+mlruns/
+mlartifacts/
+mlflow.db
+.env
+*.pdf
