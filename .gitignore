@@ -13,6 +13,7 @@ mlflow.db
 # Dataset: regenerate with `python data/download_data.py` (tests/samples/ is kept)
 data/*.npz
 data/quickdraw/
+data/quickdraw10/
 data/quickdraw_ci/
 
 # CI training outputs (ci/entrainer_ci.py)
