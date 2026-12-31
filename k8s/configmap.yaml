@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: draw4ai-config
+  labels:
+    app: draw4ai
+data:
+  # uvicorn worker processes per pod (scale out with replicas rather than workers)
+  WEB_CONCURRENCY: "1"
+  # where the API loads model.onnx / model_info.json (baked into the image)
+  MODEL_DIR: /app/api/model
