@@ -34,6 +34,17 @@ airplane, apple, bicycle, cat, clock, fish, house, star, tree, umbrella.
 
 All runs trained on an RTX 5070 Ti (under 80 s each).
 
+Baseline for reference: `training/train_autolog.py`, a logistic regression with MLflow
+autologging (own experiment `quickdraw-autolog`), reaches 0.774 macro F1 on 500 drawings
+per class. The notebook `notebooks/quickdraw_model.ipynb` gets 0.784 (logistic regression)
+and 0.860 (small MLP) on 2,000 per class.
+
+> The champion was trained with the script as of commit `52c1296` (CNN with 2 conv
+> blocks). The current `train_mlflow.py` was then widened for the 345-class dataset
+> (3 conv blocks of 64/128/256 filters, bf16, data streamed to the GPU). Its default data
+> is still the 10 served classes (`data/quickdraw10`). A 1-epoch check gives 96.1%
+> accuracy. A full retrain with it has not been run yet.
+
 ## Choice: `cnn-aug` (registered as `quickdraw-classifier@champion`)
 
 - The CNN removes about two thirds of the MLP's errors (7.6% → 2.6%). Convolutions see

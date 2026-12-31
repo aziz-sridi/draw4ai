@@ -6,8 +6,8 @@ rows we need, in parallel, written straight into one array on disk.
 
     python data/download_data.py                          # training data, 50k/class
     python data/download_data.py --per-class 200 --out data/quickdraw_ci   # quick CI subset
-    python data/download_data.py --per-class 5 --offset 60000 --out tests/samples
-                                                          # unseen drawings for the API tests
+    python data/download_data.py --classes airplane,apple,bicycle,cat,clock,fish,house,star,tree,umbrella \
+        --per-class 15000 --out data/quickdraw10          # the 10 classes of the served model
 
 Output directory (default data/quickdraw/):
     X.npy         uint8 (n_samples, 784)   white strokes (255) on black (0)
@@ -89,9 +89,15 @@ def main() -> None:
                         help="skip the first N drawings of each class (unseen samples)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--classes", help="comma-separated subset, e.g. cat,house (default: all)")
     args = parser.parse_args()
 
     classes = list_classes()
+    if args.classes:
+        wanted = {c.strip() for c in args.classes.split(",")}
+        if unknown := wanted - set(classes):
+            raise SystemExit(f"unknown classes: {', '.join(sorted(unknown))}")
+        classes = [c for c in classes if c in wanted]
     with ThreadPoolExecutor(args.workers) as pool:
         headers = list(pool.map(read_header, classes))
     counts = [max(0, min(args.per_class, total - args.offset)) for total, _ in headers]

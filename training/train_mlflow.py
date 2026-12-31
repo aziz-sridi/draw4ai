@@ -1,8 +1,10 @@
 """Train a Quick, Draw! classifier and track the run with MLflow.
 
-Examples (from the repository root):
-    python training/train_mlflow.py --arch mlp
-    python training/train_mlflow.py --arch cnn --augment
+Examples (from the repository root), on the 10 classes the API serves (data/quickdraw10):
+    python training/train_mlflow.py --arch mlp --epochs 15
+    python training/train_mlflow.py --arch cnn --epochs 15
+    python training/train_mlflow.py --arch cnn --augment --epochs 20
+    python training/train_mlflow.py --data data/quickdraw --epochs 8      # all 345 classes
     python training/train_mlflow.py --data data/quickdraw_ci --epochs 1   # quick check
 
 Each run logs its parameters, per-epoch curves, test metrics, per-class results,
@@ -33,8 +35,8 @@ from sklearn.metrics import f1_score, precision_recall_fscore_support
 from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data" / "quickdraw"
-EXPERIMENT = "quickdraw-345"
+DATA = ROOT / "data" / "quickdraw10"
+EXPERIMENT = "quickdraw-classifier"
 CHUNK_ROWS = 1 << 17  # rows moved to the GPU at once (~100 MB of uint8)
 
 
