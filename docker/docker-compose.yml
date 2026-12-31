@@ -3,15 +3,18 @@
 # API:    http://localhost:8000      MLflow: http://localhost:5000
 # To log training runs to this server:
 #   MLFLOW_TRACKING_URI=http://localhost:5000 python training/train_mlflow.py
+# On a server, use the published image instead of building:
+#   docker compose -f docker/docker-compose.yml pull && docker compose -f docker/docker-compose.yml up -d --no-build
 services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.18.2
     command: >
-      mlflow server --host 0.0.0.0 --port 5000
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
       --backend-store-uri sqlite:////mlflow/mlflow.db
       --artifacts-destination /mlflow/artifacts
     ports:
-      - "5000:5000"
+      # MLflow has no login: reachable from this machine only (ssh -L 5000:localhost:5000 on a server).
+      - "127.0.0.1:5000:5000"
     volumes:
       - mlflow-data:/mlflow
     restart: unless-stopped
